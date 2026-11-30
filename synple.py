@@ -3055,8 +3055,7 @@ def collect_marcs(modeldir=modeldir, tteff=None, tlogg=None, \
                             afe = 0.0
                             
                     print(teff,logg,feh,afe,cfe,nfe,ofe,rfe,sfe)
-                    #code = 'm*_t*_x3'
-                    code = 'm*_t*_'
+                    code = 'm*_t*_x3'
 
 
                     if logg >= 3.5: 
