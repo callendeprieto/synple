@@ -84,8 +84,8 @@ fltdir = os.path.join(synpledir, "filters")
 linelistdir = os.path.join(synpledir, "linelists")
 linelist0 = ['gfATOc.19','gfMOLsun.20','gfTiO.20','H2O-8.20']
 bindir = os.path.join(synpledir,"bin")
-#synspec = os.path.join(bindir, "synspec54")
-#synspec2.0 = os.path.join(bindir, "synspec2.01")
+synspec = os.path.join(bindir, "synspec54")
+#synspec = os.path.join("/work/callende/hubeny/synspec2.01/src","synspec2.01.exe")
 rotin = os.path.join(bindir, "rotin")
 
 #internal synspec data files
@@ -106,7 +106,7 @@ two =  " 2 "
 def syn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
     linelist=linelist0, atom='ap18', vrot=0.0, fwhm=0.0, vmacro=0.0, \
     steprot=0.0, stepfwhm=0.0,  intensity=False, lineid=False, tag=False,  \
-    clean=True, save=False, synfile=None, synspec='synspec54', \
+    clean=True, save=False, synfile=None, \
     lte=False, compute=True, tmpdir=None):
 
   """Computes a synthetic spectrum
@@ -190,9 +190,6 @@ def syn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
   synfile: str
       when save is True, this can be used to set the name of the output file
       (default None)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -540,7 +537,7 @@ def syn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
 def mpsyn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
     linelist=linelist0, atom='ap18', vrot=0.0, fwhm=0.0, vmacro=0.0, \
     steprot=0.0, stepfwhm=0.0, intensity=False, lineid=False, tag=False,  \
-    clean=True, save=False, synfile=None, synspec='synspec54', \
+    clean=True, save=False, synfile=None, \
     lte=False, compute=True, nthreads=0):
 
   """Computes a synthetic spectrum, splitting the spectral range in nthreads parallel calculations
@@ -616,9 +613,6 @@ def mpsyn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
   synfile: str
       when save is True, this can be used to set the name of the output file
       (default None)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -767,7 +761,7 @@ def mpsyn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
 def raysyn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
     linelist=linelist0, atom='ap18', vrot=0.0, fwhm=0.0, vmacro=0.0, \
     steprot=0.0, stepfwhm=0.0,  intensity=False, lineid=False, tag=False, \
-    clean=True, save=False, synfile=None, synspec='synspec54', \
+    clean=True, save=False, synfile=None, \
     lte=False, compute=True, nthreads=0):
 
   """Computes a synthetic spectrum, splitting the spectral range in nthreads parallel calculations 
@@ -843,9 +837,6 @@ def raysyn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
   synfile: str
       when save is True, this can be used to set the name of the output file
       (default None)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -1017,8 +1008,7 @@ def raysyn(modelfile, wrange, dw=None, strength=1e-4, vmicro=None, abu=None, \
 def multisyn(modelfiles, wrange, dw=None, strength=1e-4, abu=None, \
     vmicro=None, vrot=0.0, fwhm=0.0, vmacro=0.0, nfe=0.0, \
     linelist=linelist0, atom='ap18', \
-    steprot=0.0, stepfwhm=0.0, clean=True, synspec='synspec54', \
-    save=None, lte=False, nthreads=0):
+    steprot=0.0, stepfwhm=0.0, clean=True, save=None, lte=False, nthreads=0):
 
   """Computes synthetic spectra for a list of files. The values of vmicro, vrot, 
   fwhm, and nfe can be iterables. Whether or not dw is specified the results will be 
@@ -1084,9 +1074,6 @@ def multisyn(modelfiles, wrange, dw=None, strength=1e-4, abu=None, \
       if multiple values of vmicro, vrot, fwhm or nfe are used, their values are
       prepended to the file names 
       (default None)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -1164,7 +1151,7 @@ def multisyn(modelfiles, wrange, dw=None, strength=1e-4, abu=None, \
 
         x, y, z = mpsyn(entry, wrange, dw=None, strength=strength, \
         vmicro=vmicro1, abu=abu1, linelist=linelist, atom=atom, \
-        clean=clean, save=save, synspec=synspec, lte=lte, nthreads=nthreads)
+        clean=clean, save=save, lte=lte, nthreads=nthreads)
 
         space = np.mean(np.diff(x))
             
@@ -1232,7 +1219,7 @@ def teff_stefanboltzmann(x,y):
 
 def polydelta(modelfile, wrange, elem, enhance=0.2, strength=1e-4, vmicro=None, abu=None, \
     linelist=linelist0, atom='ap18', vrot=0.0, fwhm=0.0, vmacro=0.0, \
-    steprot=0.0, stepfwhm=0.0, synspec='synspec54', lte=False):
+    steprot=0.0, stepfwhm=0.0,  lte=False):
 
   """Sets a a dir tree to compute synthetic spectra for an input model, and then as
 many spectra as elements are input in the elem array (symbols), increasing their 
@@ -1284,9 +1271,6 @@ abundances for one at a time.
   stepfwhm: float
       wavelength step for Gaussian convolution (angstroms)
       set to 0. for automatic adjustment (default 0.)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -1360,8 +1344,8 @@ abundances for one at a time.
 
       x, y, z = syn(modelfile, wrange, dw=None, strength=1e-4, vmicro=vmicro, abu=abu3, \
           linelist=linelist, atom=atom, vrot=vrot, fwhm=fwhm, vmacro=vmacro, \
-          steprot=steprot, stepfwhm=stepfwhm,  clean=False, \
-          synspec=synspec, lte=lte, compute=False, tmpdir='.')
+          steprot=steprot, stepfwhm=stepfwhm,  clean=False, lte=lte, \
+          compute=False, tmpdir='.')
 
       s.write(synspec+" < "+"fort.5"+"\n")
 
@@ -1400,7 +1384,7 @@ abundances for one at a time.
 def collectdelta(modelfile, wrange, elem, enhance=0.2, 
     strength=1e-4, vmicro=None, abu=None, \
     linelist=linelist0, atom='ap18', vrot=0.0, fwhm=0.0, vmacro=0.0, \
-    steprot=0.0, stepfwhm=0.0,  synspec='synspec54', lte=False, save=True):
+    steprot=0.0, stepfwhm=0.0,  lte=False, save=True):
 
   """Collects the spectra, after computed, in a dir tree created with polydelta, and writes them out to an output file (modelfile.dlt)
 
@@ -1450,9 +1434,6 @@ def collectdelta(modelfile, wrange, elem, enhance=0.2,
   stepfwhm: float
       wavelength step for Gaussian convolution (angstroms)
       set to 0. for automatic adjustment (default 0.)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -1499,7 +1480,6 @@ def collectdelta(modelfile, wrange, elem, enhance=0.2,
       out.write('#VMACRO  = '+str(vmacro)+'\n')
       out.write('#STEPROT = '+str(steprot)+'\n')
       out.write('#STEPFWHM= '+str(stepfwhm)+'\n')
-      out.write('#SYNSPEC = '+synspec+'\n')
       out.write('#LTE     = '+str(lte)+'\n')
       out.write('#ABU     = '+' '.join(map(str,abu))+'\n')
       out.write('#/\n')
@@ -1780,8 +1760,8 @@ def pltflt(synthfile):
 def polysyn(modelfiles, wrange, strength=1e-4, abu=None, \
     vmicro=None, vrot=0.0, fwhm=0.0, vmacro=0.0,  \
     linelist=linelist0, atom='ap18', \
-    steprot=0.0, stepfwhm=0.0,  clean=True, save=None, synspec='synspec54', \
-    lte=False, nchem=1, keepingz=False, **kargs):
+    steprot=0.0, stepfwhm=0.0,  clean=True, save=None, lte=False, 
+    nchem=1, keepingz=False, **kargs):
 
   """Sets up a directory tree for computing synthetic spectra for a list of files in 
   parallel. The values of vmicro, vrot, fwhm, and vmacro can be iterables. 
@@ -1837,9 +1817,6 @@ def polysyn(modelfiles, wrange, strength=1e-4, abu=None, \
       if multiple values of vmicro, vrot, fwhm or vmacro are used, their values are
       prepended to the file names 
       (default None)
-  synspec: str
-      version of synspec to be used (synspec54 or synspec2.01)
-      (default synspec54)
   lte: bool
       this flag can be set to True to enforce LTE in NLTE models. MARCS, Kurucz, the 
       class of Phoenix models used here are always LTE models. Tlusty models
@@ -2024,8 +2001,7 @@ def polysyn(modelfiles, wrange, strength=1e-4, abu=None, \
 
 
             x, y, z = syn(entry, wrange, dw=None, strength=strength, vmicro=vmicro1, \
-            abu=abu1, linelist=linelist, atom=atom, synspec=synspec, \
-            lte=lte, clean=False, compute=False, tmpdir=".")
+            abu=abu1, linelist=linelist, atom=atom, lte=lte, clean=False, compute=False, tmpdir=".")
 
             s.write("cd "+os.path.abspath(os.curdir)+" \n")
             s.write(synspec+" < "+"fort.5"+"\n")
