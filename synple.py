@@ -1400,7 +1400,7 @@ abundances for one at a time.
 def collectdelta(modelfile, wrange, elem, enhance=0.2, 
     strength=1e-4, vmicro=None, abu=None, \
     linelist=linelist0, atom='ap18', vrot=0.0, fwhm=0.0, vmacro=0.0, \
-    steprot=0.0, stepfwhm=0.0,  synspec=synspec, lte=False, save=True):
+    steprot=0.0, stepfwhm=0.0,  synspec='synspec54', lte=False, save=True):
 
   """Collects the spectra, after computed, in a dir tree created with polydelta, and writes them out to an output file (modelfile.dlt)
 
