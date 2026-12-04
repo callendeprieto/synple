@@ -37,9 +37,7 @@ rotin: rotin.f
 list2bin: list2bin.f
 	${F90} ${OPT} list2bin.f -o list2bin
 
-install: ../bin ../bin/synspec54 ../bin/rotin ../bin/list2bin
-
-../bin/synspec54 ../bin/rotin ../bin/list2bin: synspec54 rotin list2bin
+install: ../bin synspec54 rotin list2bin
 	mv synspec54   ../bin/
 	mv rotin ../bin/
 	mv list2bin ../bin/
