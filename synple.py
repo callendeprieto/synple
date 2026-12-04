@@ -12098,7 +12098,7 @@ def nu2l(nu,fnu):
 
     Returns
     -------
-    l float array
+    w float array
       wavelengths (A)
 
     fl float array
@@ -12107,11 +12107,44 @@ def nu2l(nu,fnu):
    
 
     c=clight*1e5      # cm/s
-    l=c/nu            # cm
-    l=l*1e8           # AA
-    fl=c/l**2*fnu/1e8  # erg cm-2 s-1 A-1
+    x=c/nu            # cm
+    print(x[100])
+    w=x*1e8           # AA
+    print(w[100])
+    fl=c/x**2*fnu/1e8  # erg cm-2 s-1 A-1
+    print,c/x[100]**2,fnu[100],fl[100]
+    return(w,fl)
 
-    return(l,fl)
+def rf13(file):
+    """Reads a .13 file output from tlusty containing fluxes.
+
+    Parameters
+    ----------
+    file: string
+        filename (.13 Tlusty output file)
+
+    Returns
+    -------
+    wave: numpy float array 
+       wavelength (A)
+    flux: numpy float array
+       flux (H_lambda erg/cm2/s/A)
+
+    """
+
+    d = np.loadtxt(file, dtype=str)
+    pos = np.char.find(d,'E')
+    w = (pos[:,1] > -1) & (pos[:,0] > -1)
+    nu = np.array(d[w,0], dtype=float)
+    hnu = np.array(d[w,1], dtype=float) 
+
+    print(nu[100],hnu[100])
+    
+    wave, flux  = nu2l(nu,hnu)
+
+    print(wave[100],flux[100])
+
+    return(wave,flux)
 
     
 def xc(y1,y2, npoints=None, gaus=False, plot=False):
