@@ -4200,8 +4200,8 @@ def mkgrid_old(synthfile=None, tteff=None, tlogg=None,
 
 def mkhdr(tteff=None, tlogg=None, tfeh=(1,0.0,0.0), tafe=(1,0.0,0.0), \
               tcfe=(1,0.0,0.0), tnfe=(1,0.0,0.0), tofe=(1,0.0,0.0),   \
-              trfe=(1,0.0,0.0), tsfe=(1,0.0,0.0), \
-              vmicro=None, nfe=0.0, vrot=0.0, fwhm=0.0, vmacro=0.0, **elements):	  
+              trfe=(1,0.0,0.0), tsfe=(1,0.0,0.0), vmicro=None, nfe=0.0, \
+              vrot=0.0, fwhm=0.0, vmacro=0.0, source='synple-synspec', **elements):	  
 
   """Returns a dictionary for a FERRE regular grid defined by triads in 
   various parameters. Each triad has three values (n, llimit, step)
@@ -4239,7 +4239,7 @@ def mkhdr(tteff=None, tlogg=None, tfeh=(1,0.0,0.0), tafe=(1,0.0,0.0), \
     [s.Fe] triad (s-elements abundance ratio)
   vmicro: float, optional, can be an iterable
       microturbulence (km/s) 
-      (default is taken from the model atmosphere)
+      (default is None, and then it is taken from the model atmosphere)
   nfe: float, can be an iterable
       [N/Fe] nitrogen abundance change from the one specified in the array     
       'abu' (dex)
@@ -4253,16 +4253,9 @@ def mkhdr(tteff=None, tlogg=None, tfeh=(1,0.0,0.0), tafe=(1,0.0,0.0), \
   vmacro: float, can be an iterable
       Radial-tangential macroturbulence (km/s)
       (default 0.)
-  wrange: tuple or list of two floats, optional
-      initial and ending wavelengths (angstroms)
-      (default None -- chosen by the code from the first input spectrum)
-  dw: float, optional
-      wavelength step for the output fluxes
-      (default is None for automatic frequency selection)
-  logw: int
-      parameter that indicates whether the wavelength scale should be 
-      linear (0), log10 (1), or log (2)
-      (default 0)
+  source: str
+      info on the provenance of the data
+      (default 'synple-synspec')
   ignore_missing_models: bool
     set to True to avoid stopping when a model is missing,
     in which case a None is entered in the returning list    
@@ -4330,22 +4323,23 @@ def mkhdr(tteff=None, tlogg=None, tfeh=(1,0.0,0.0), tafe=(1,0.0,0.0), \
     labels.append('[s/Fe]')
     llimits.append(tsfe[1])
     steps.append(tsfe[2])
-  if np.abs(np.max(vmicro)) > 1e-7 and not np.isscalar(vmicro):
-    ndim = ndim + 1    
-    n_p.append(len(vmicro))
-    labels.append('vmicro')
-    llimits.append(vmicro[0])
-    steps.append(vmicro[1]-vmicro[0])
-    dvmicro=np.diff(vmicro)
-    if np.max(dvmicro) - np.min(dvmicro) > 1.e-7:
-      vmicro = np.log10(vmicro)
+  if vmicro is not None:
+    if np.abs(np.max(vmicro)) > 1e-7 and not np.isscalar(vmicro):
+      ndim = ndim + 1    
+      n_p.append(len(vmicro))
+      labels.append('vmicro')
+      llimits.append(vmicro[0])
+      steps.append(vmicro[1]-vmicro[0])
       dvmicro=np.diff(vmicro)
-      print(vmicro)
-      print(dvmicro)
-      assert np.max(dvmicro) - np.min(dvmicro) < 1.e-7, 'Vmicro values are neither linearly spaced or linearly spaced in log!'
-      labels[-1]='log10vmicro'
-      llimits[-1]=vmicro[0]
-      steps[-1]=vmicro[1]-vmicro[0]
+      if np.max(dvmicro) - np.min(dvmicro) > 1.e-7:
+        vmicro = np.log10(vmicro)
+        dvmicro=np.diff(vmicro)
+        print(vmicro)
+        print(dvmicro)
+        assert np.max(dvmicro) - np.min(dvmicro) < 1.e-7, 'Vmicro values are neither linearly spaced or linearly spaced in log!'
+        labels[-1]='log10vmicro'
+        llimits[-1]=vmicro[0]
+        steps[-1]=vmicro[1]-vmicro[0]
   if tnfe[0] > 1:
     ndim = ndim + 1
     n_p.append(len(nfe))
@@ -4449,7 +4443,7 @@ def mkhdr(tteff=None, tlogg=None, tfeh=(1,0.0,0.0), tafe=(1,0.0,0.0), \
   for i in range(ndim): hdr['LABEL('+str(i+1)+")"] = "'"+labels[i]+"'"
   hdr['LLIMITS'] = '  '.join(map(str,llimits))
   hdr['STEPS'] = '  '.join(map(str,steps))
-  hdr['COMMENTS1'] = "'mixed and computed with synple-synspec'"
+  hdr['COMMENTS1'] = "'mixed and computed with "+source+"'"
   hdr['COMMENTS2'] = "'"+osinfo[0]+' '+osinfo[2]+'.'+osinfo[4]+' running on '+osinfo[1]+"'"
   hdr['COMMENTS3'] = "'pwd is "+pwd+"'"
 
@@ -7871,15 +7865,31 @@ def read_phoenix_flux(teff,logg,feh,alfe,r=None):
   """
 
   repository = '/media/callende/raid1/modelatmospheres/phoenix/HiResFITS/'
-  dirname = 'Z' + ('%4.1f' % feh) + '.Alpha=' + ('%+5.2f' % alfe)
-  filename = 'lte' + ('%05i' % teff) + '-0.00' + ('%4.1f' % feh) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+  if (np.abs(alfe) > 1e-6):
+    dirname = 'Z' + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe)
+    filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % feh-1e-6) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+  else:
+    dirname = 'Z' + ('%+4.1f' % (feh-1e-6))
+    filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
 
-  print(dirname,filename)
-  xx = fits.open(os.path.join(repository,'WAVE_PHOENIX-ACES-AGSS-COND-2011.fits'))
-  x = xx[0].data
-  yy = fits.open(os.path.join(repository,'PHOENIX-ACES-AGSS-COND-2011',dirname,filename))
-  y = yy[0].data
-  abu = yy[1].data
+  infile = os.path.join(repository,'WAVE_PHOENIX-ACES-AGSS-COND-2011.fits')
+  if(os.path.exists(infile)):
+    xx = fits.open(infile)
+    x = xx[0].data
+  else:
+    print('wavelength file '+infile+' not found')
+    return(-1)
+
+  infile = os.path.join(repository,'PHOENIX-ACES-AGSS-COND-2011',dirname,filename)
+  if(os.path.exists(infile)):
+    yy = fits.open(infile)
+    y = yy[0].data
+    abu = yy[1].data
+    print('reading file ',infile)
+  else:
+    print('flux file '+infile+' not found')
+    return(-1)
+
   if r is not None: 
     if r > 1e5: 
       print('the original data does not allow r>1e5 in the IR')
@@ -7888,6 +7898,253 @@ def read_phoenix_flux(teff,logg,feh,alfe,r=None):
     x, y = vgconv(x,y,fwhm=clight/r, ppr=5)
 
   return(x,y,abu)
+
+def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None, 
+           tfeh=(1,0.0,0.0), tafe=(1,0.0,0.0),  
+           r=None,wrange=None, dw=None, logw=1, ignore_missing_models=False):
+
+  """Collects the synthetic spectra from Huser et al. (2013) to create a regular 
+  grid defined by triads. Each triad has three values (n, llimit, step)
+  that define an array x = np.range(n)*step + llimit. Triads in teff (tteff) 
+  and logg (tlogg) are mandatory. Triads in [Fe/H] (tfeh) and [alpha/Fe] (tafe) 
+  are optional since  arrays with just one 0.0 are included by default. 
+  The wavelength sampling can be chosen (the spectral range must be limited 
+  to the range of the computations), but the default is to take it from 
+  the first model.
+
+    Parameters
+  ----------
+  synthfile: str
+    Name of the output FERRE synth file
+  tteff: tuple
+    Teff triad (n, llimit, step)
+  tlogg: tuple
+    logg triad (n, llimit, step)
+  tfeh: tuple
+    [Fe/H] triad
+  tafe: tuple
+    [alpha/Fe] triad
+  r: float, can be an iterable
+      resolving power (km/s)
+      (default None -- takes the original data)
+  wrange: tuple or list of two floats, optional
+      initial and ending wavelengths (angstroms)
+      (default None -- chosen by the code from the first input spectrum)
+  dw: float, optional
+      wavelength step for the output fluxes
+      (default is None for automatic frequency selection)
+  logw: int
+      parameter that indicates whether the wavelength scale should be
+      linear (0), log10 (1), or log (2)
+      (default 1)
+  ignore_missing_models: bool
+    set to True to avoid stopping when a model is missing,    
+    in which case a None is entered in the returning list    
+
+  Returns
+  -------
+  None
+  """
+
+  pars = []
+  n_p = []
+  steps = []
+  llimits = []
+  #expanding the triads t* into iterables
+  try: 
+    nteff = len(tteff)
+    assert (nteff == 3), 'Error: Teff triad must have three elements (n, llimit, step)'
+    teffs = np.arange(tteff[0])*tteff[2] + tteff[1]
+    if len(teffs) > 1: 
+      pars.append('teff')
+      n_p.append(len(teffs))
+      steps.append(tteff[2])
+      llimits.append(tteff[1])
+  except TypeError:
+    print('Error: Teff triad must have three elements (n, llimit, step)')
+    return ()
+
+
+  try: 
+    nlogg = len(tlogg)
+    assert (nlogg == 3), 'Error: logg triad must have three elements (n, llimit, step)'
+    loggs = np.arange(tlogg[0])*tlogg[2] + tlogg[1]
+    if len(loggs) > 1: 
+      pars.append('logg')
+      n_p.append(len(loggs))      
+      steps.append(tlogg[2])
+      llimits.append(tlogg[1])
+  except TypeError:
+    print('Error: logg triad must have three elements (n, llimit, step)')
+    return ()
+
+  try: 
+    nfeh = len(tfeh)
+    assert (nfeh == 3), 'Error: feh triad must have three elements (n, llimit, step)'
+    fehs = np.arange(tfeh[0])*tfeh[2] + tfeh[1]
+    if len(fehs) > 1: 
+      pars.append('feh')
+      n_p.append(len(fehs))      
+      steps.append(tfeh[2])
+      llimits.append(tfeh[1])      
+  except TypeError:
+    print('Error: feh triad must have three elements (n, llimit, step)')
+    return ()
+
+  try: 
+    nafe = len(tafe)
+    assert (nafe == 3), 'Error: afe triad must have three elements (n, llimit, step)'
+    afes = np.arange(tafe[0])*tafe[2] + tafe[1]
+    if len(afes) > 1: 
+      pars.append('afe')
+      n_p.append(len(afes))      
+      steps.append(tafe[2])
+      llimits.append(tafe[1])      
+  except TypeError:
+    print('Error: afe triad must have three elements (n, llimit, step)')
+    return ()
+
+  try: 
+    nr = len(r)
+    rs = r
+  except TypeError:
+    nr = 1
+    rs = [ r ]   
+
+  #define indices for grid loops
+  ll = []
+  ind_n_p = []
+  i = 0
+  print('pars=',pars)
+  for entry in pars:
+    ind_n_p.append(i)
+    ll.append(np.arange(n_p[i]))
+    i = i + 1
+  ind = np.array(list(product(*ll)))
+  
+
+  hdr = mkhdr(tteff=tteff, tlogg=tlogg, tfeh=tfeh, tafe=tafe, source='phoenix(Husser+2013)')
+
+  if os.path.isfile(synthfile): 
+    print('Warning -- the output file ',synthfile,' exists and will be overwritten')
+    f = open(synthfile,'w')
+    f.close()
+
+  f = open(synthfile,'a')
+
+  #look for the first sucessful calculation and define the wavelength for the grid  and write the header
+  nfreq = 0
+  break_out = False
+  idir = 0
+
+  j = 0
+  for i in ind:
+                        j = j + 1
+                    
+                        iconv = 1
+                        par = i*steps+llimits
+                        print('par=',par)
+
+ 
+                        try:
+                          fullpar = list(par)
+                          for val in range(4-len(par)): fullpar.append(0.)
+                          wave, flux, abu = read_phoenix_flux(fullpar[0],fullpar[1],fullpar[2],fullpar[3],r=r) 
+
+			  
+                          if wrange is None: 
+                            minwave = np.min(wave)
+                            maxwave = np.max(wave)
+                          else:
+                            minwave = wrange[0]
+                            maxwave = wrange[1]
+
+
+                          if dw is None:
+                            dw = np.median(np.diff(wave))
+                          nfreq = np.floor((maxwave - minwave)/dw + 1)
+
+
+                          if logw == 0:
+                             x = minwave + np.arange(nfreq)*dw
+                          elif logw == 1:
+                             minwave = np.log10(minwave)
+                             maxwave = np.log10(maxwave)
+                             dw = dw/(np.max(wave)+np.min(wave))*2./np.log(10.)
+                             nfreq = np.floor((maxwave - minwave)/dw + 1)
+                             x = minwave + np.arange(nfreq)*dw
+                             x = 10.**x
+                          elif logw == 2:
+                             minwave = np.log(minwave)
+                             maxwave = np.log(maxwave)
+                             dw = dw/(np.max(wave)+np.min(wave))*2.
+                             nfreq = np.floor((maxwave - minwave)/dw + 1)
+                             x = minwave + np.arange(nfreq)*dw
+                             x = np.exp(x)
+                          else:
+                             print('Error: logw can only be 0, 1 or 2')
+                             sys.exit()
+
+                          print(logw,x)
+
+                          hdr['SYNTHFILE_INTERNAL'] = "'"+synthfile+"'"
+                          hdr['ID'] = "'"+synthfile[2:]+"'"
+                          hdr['NPIX'] = str(int(nfreq))
+                          hdr['WAVE'] = str(minwave) + ' ' + str(dw)
+                          hdr['VACUUM'] = str(1)
+                          hdr['LOGW'] = str(int(logw))
+                          if r is not None:
+                            hdr['RESOLUTION'] = str(r)
+                            f.write(' &SYNTH\n')
+                          for entry in hdr: f.write(' '+entry + ' = ' + hdr[entry] + '\n')
+                          f.write(' /\n')
+                          break_out = True
+                          break
+
+                        except OSError:
+                            if ignore_missing_models == False:
+                              print('Error reading file ',file,' ... aborting!')
+                              sys.exit(1)
+                            else:
+                              print('Error reading file:', file,' ... skipping it ...')
+                              continue 
+
+                              
+  assert nfreq > 0, 'could not find a single successful calculation in this grid'
+  ntot = len(ind)
+
+  indices = range(ntot)
+
+  j = 0
+  for i in ind:
+                 print(i,steps,llimits)
+                 par = i*steps+llimits
+                 print(par)
+
+                 try:
+                   fullpar = list(par)
+                   for val in range(4-len(par)): fullpar.append(0.)
+                   wave, flux, abu = read_phoenix_flux(fullpar[0],fullpar[1],fullpar[2],fullpar[3],r=r)
+                 except OSError:
+                    if ignore_missing_models == False:
+                      print('Cannot read model ',file,' ... aborting!')
+                      sys.exit(1)
+                    else:
+                      wave, flux = (np.array([np.min(x),np.max(x)]), np.array([0.0, 0.0]))
+
+                 print('indices[j],iconv=',indices[j],iconv)
+                 print(wave.shape,flux.shape)
+                 y = np.interp(x, wave, flux)
+                 print(x.shape,y.shape)
+                 plt.plot(wave,flux,'b',x,y,'.')
+                 plt.show()
+                 np.savetxt(f,[y], fmt='%12.5e')
+                 j = j + 1
+
+  f.close()
+
+
+  return(None)
 
 
 def read_multiline_fltarray(fhandle,arrlen):
