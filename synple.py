@@ -7840,6 +7840,56 @@ def read_phoenix_text_model(modelfile):
   return (teff,logg,vmicro,abu,nd,atmos)
 
 
+def read_phoenix_flux(teff,logg,feh,alfe,r=None):
+  """Reads a spectrum for the requested parameters from the precomputed fluxes
+     of Huser et al. (2013)
+
+  Parameters
+  ----------
+  teff: float
+    effective temperature (K)
+  logg: float
+    log10 of the surface gravity g (in cm/s2)
+  feh: float
+    overall metallicity [Fe/H] = log10(N(Fe)/N(H)) - log10((N(Fe)/N(H))sun)
+  alfe: float
+    [alpha/Fe] (alpha imply O, Ne, Mg, Si, S, Ar, Ca, and Ti
+  r: float
+    resolving power (a Gaussian kernel will be used to smooth the original data)
+    (default None -- original data, so r=5e5 in the optical and near-IR, and 
+	   FWHM=lambda/r=0.1 A in the UV)
+
+  Returns
+  -------
+  x: numpy float array
+    wavelengths (A)
+  y: numpy float array
+    fluxes (erg/cm2/s/A)
+  abu: numpy structure array
+    structure containing 'ID' (>i2), 'Element' (S2) and 'Abundance' (>f4)
+
+  """
+
+  repository = '/media/callende/raid1/modelatmospheres/phoenix/HiResFITS/'
+  dirname = 'Z' + ('%4.1f' % feh) + '.Alpha=' + ('%+5.2f' % alfe)
+  filename = 'lte' + ('%05i' % teff) + '-0.00' + ('%4.1f' % feh) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+
+  print(dirname,filename)
+  xx = fits.open(os.path.join(repository,'WAVE_PHOENIX-ACES-AGSS-COND-2011.fits'))
+  x = xx[0].data
+  yy = fits.open(os.path.join(repository,'PHOENIX-ACES-AGSS-COND-2011',dirname,filename))
+  y = yy[0].data
+  abu = yy[1].data
+  if r is not None: 
+    if r > 1e5: 
+      print('the original data does not allow r>1e5 in the IR')
+    if r > 1e4:
+      print('the original data does not allow r>1e4 in the UV')
+    x, y = vgconv(x,y,fwhm=clight/r, ppr=5)
+
+  return(x,y,abu)
+
+
 def read_multiline_fltarray(fhandle,arrlen):
 
   """Reads a float array that spans one or multiple lines in a file
