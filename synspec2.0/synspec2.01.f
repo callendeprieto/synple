@@ -1139,7 +1139,7 @@
      &             '     1','     1','     1',                            & 
      &             '    0.','    0.',                                     & 
      &             '    2.','     1',' 9000.',                            & 
-     &             '     1','     1','     1','     1',                   & 
+     &             '     1','     1','     1','     2',                   & 
      &             '     1','     1',                                     & 
      &             '    0.','    0.','     0',                            & 
      &             '3.1e-5','1.0e-7',                                     & 
@@ -25038,6 +25038,8 @@
       character(len=17):: fil5 
       character(len=18):: fil6 
       integer :: indtsu(nmol),ntemp(nmol) 
+      real(dp) :: gns(nmol)
+      integer :: ispin(nmol)
 ! 
       data filpf/                                                         & 
      &  ' AlO','  C2','  CH','  CN','  CO',                               & 
@@ -25057,6 +25059,29 @@
      &     2,  36,  33,  32, 126,   9,  12,  11,  23, 122,                & 
      &     4, 148,  16,  17,  25,  28, 315,  29,  30,   3,                & 
      &    57,  44/ 
+!
+!     nuclear-spin statistical weight g_ns contained in each EXOMOL
+!     table (isotopic-abundance weighted where the table sums several
+!     isotopologues; the CH and TiH tables contain none), obtained by
+!     comparison with Barklem & Collet (2016, A&A 588, A96), whose
+!     partition functions, like Kurucz-type molecular gf values,
+!     exclude g_ns
+      data gns/
+     &  6.011, 1.022, 1.000, 3.000, 1.013,
+     &  1.033, 2.019, 1.011, 2.000, 2.000,
+     &  4.000, 8.000, 4.000, 3.000, 1.503,
+     &  9.000, 6.000, 3.002, 3.064, 8.000,
+     &  2.000, 4.000, 2.045, 2.000, 1.049,
+     &  1.070, 1.000, 1.754, 8.000, 4.008,
+     &  4.090, 1.015/
+!
+!     ispin=1: species whose standard line lists (gfTiO, H2O-8) were
+!     built from EXOMOL, so their gf values include g_ns too
+      data ispin/
+     &   0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
+     &   0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
+     &   0,  0,  0,  0,  0,  0,  0,  1,  0,  1,
+     &   0,  0/
       data iread /1/ 
 ! 
       if(iread.eq.1) then 
@@ -25099,6 +25124,12 @@
          call irwpf(0,0,indmol,t,uirw) 
          u=pf(ie,ntemp(ie))/umx*uirw 
       end if 
+!
+!     IPFEXO=1: EXOMOL tables as given (g_ns included for every species)
+!     IPFEXO=2: g_ns divided out except for species with ispin=1 (default)
+!     IPFEXO=3: g_ns divided out for every species
+!
+      if(ipfexo.eq.3.or.(ipfexo.eq.2.and.ispin(ie).eq.0)) u=u/gns(ie)
 ! 
       return 
       end subroutine exopf 
