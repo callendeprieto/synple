@@ -12435,6 +12435,8 @@ def rf13(file):
        wavelength (A)
     flux: numpy float array
        flux (H_lambda erg/cm2/s/A)
+    cont: numpy float array
+       continuum flux (H_lambda erg/cm2/s/A)
 
     """
 
@@ -12443,10 +12445,45 @@ def rf13(file):
     w = (pos[:,1] > -1) & (pos[:,0] > -1)
     nu = np.array(d[w,0], dtype=float)
     hnu = np.array(d[w,1], dtype=float) 
+    hnucont = hnu * np.array(d[w,2], dtype=float)
+
 
     wave, flux  = nu2l(nu,hnu)
+    wave, cont = nu2l(nu,hnucont)
 
-    return(wave,flux)
+    return(wave,flux,cont)
+
+def rk13(file):
+    """Reads a .13 file output from ATLAS9 containing fluxes.
+
+    Parameters
+    ----------
+    file: string
+        filename (.13 ATLAS9 output file)
+
+    Returns
+    -------
+    wave: numpy float array
+       wavelength (A)
+    flux: numpy float array
+       flux (H_lambda erg/cm2/s/A)
+    cont: numpy float array
+       continuum flux (H_lambda erg/cm2/s/A)
+
+    """
+
+    d = np.loadtxt(file, dtype=str, skiprows=2, max_rows=328)
+    pos = np.char.find(d,'E')
+    w = (pos[:,4] > -1) & (pos[:,5] > -1)
+    nu = np.array(d[w,3], dtype=float)
+    hnu = np.array(d[w,4], dtype=float)
+    hnucont = hnu * np.array(d[w,6], dtype=float)
+    
+
+    wave, flux  = nu2l(nu,hnu)
+    wave, cont = nu2l(nu,hnucont)
+
+    return(wave,flux,cont)
 
     
 def xc(y1,y2, npoints=None, gaus=False, plot=False):
