@@ -7858,7 +7858,7 @@ def read_phoenix_flux(teff,logg,feh,alfe,r=None):
   x: numpy float array
     wavelengths (A)
   y: numpy float array
-    fluxes (erg/cm2/s/A)
+    fluxes H_lambda (erg/cm2/s/A)
   abu: numpy structure array
     structure containing 'ID' (>i2), 'Element' (S2) and 'Abundance' (>f4)
 
@@ -7884,6 +7884,7 @@ def read_phoenix_flux(teff,logg,feh,alfe,r=None):
   if(os.path.exists(infile)):
     yy = fits.open(infile)
     y = yy[0].data
+    y = y/1e8/4./np.pi #1e8 corrects erg/s/cm3 to erg/s/cm2/A and 4pi F->H   
     abu = yy[1].data
     print('reading file ',infile)
   else:
