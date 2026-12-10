@@ -25075,12 +25075,14 @@
      &  1.070, 1.000, 1.754, 8.000, 4.008,
      &  4.090, 1.015/
 !
-!     ispin=1: species whose standard line lists (gfTiO, H2O-8) were
-!     built from EXOMOL, so their gf values include g_ns too
+!     ispin=1: species whose standard line list gf values include g_ns
+!     (H2O-8: EXOMOL gf, ortho lines carry g_ns=3). Not TiO: gfTiO holds
+!     48Ti16O lines (g_ns=1) scaled by the 48Ti fraction, so the
+!     natural-mix g_ns of the TiO table (1.754) must be divided out
       data ispin/
      &   0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
      &   0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-     &   0,  0,  0,  0,  0,  0,  0,  1,  0,  1,
+     &   0,  0,  0,  0,  0,  0,  0,  0,  0,  1,
      &   0,  0/
       data iread /1/ 
 ! 
