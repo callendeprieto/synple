@@ -7947,6 +7947,8 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
   None
   """
 
+  repository = '/media/callende/raid1/modelatmospheres/phoenix/HiResFITS/'
+
   pars = []
   n_p = []
   steps = []
@@ -8045,21 +8047,34 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
                         iconv = 1
                         par = i*steps+llimits
                         print('par=',par)
+			
+                        fullpar = list(par)
+                        for val in range(4-len(par)): fullpar.append(0.)
 
+                        teff = fullpar[0]
+                        logg = fullpar[1]
+                        feh  = fullpar[2]
+                        alfe = fullpar[3]
+
+                        if (np.abs(alfe) > 1e-6):
+                          dirname = 'Z' + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe)
+                          filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % feh-1e-6) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+                        else:
+                          dirname = 'Z' + ('%+4.1f' % (feh-1e-6))
+                          filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+
+
+                        infile = os.path.join(repository,'PHOENIX-ACES-AGSS-COND-2011',dirname,filename)
  
-                        try:
-                          fullpar = list(par)
-                          for val in range(4-len(par)): fullpar.append(0.)
-                          wave, flux, abu = read_phoenix_flux(fullpar[0],fullpar[1],fullpar[2],fullpar[3],r=r) 
-
-			  
+ 
+                        if(os.path.exists(infile)):
+                          wave, flux, abu = read_phoenix_flux(teff,logg,feh,alfe,r=r) 
                           if wrange is None: 
                             minwave = np.min(wave)
                             maxwave = np.max(wave)
                           else:
                             minwave = wrange[0]
                             maxwave = wrange[1]
-
 
                           if dw is None:
                             dw = np.median(np.diff(wave))
@@ -8102,12 +8117,12 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
                           break_out = True
                           break
 
-                        except OSError:
+                        else:
                             if ignore_missing_models == False:
-                              print('Error reading file ',file,' ... aborting!')
+                              print('Error reading file ',infile,' ... aborting!')
                               sys.exit(1)
                             else:
-                              print('Error reading file:', file,' ... skipping it ...')
+                              print('Error reading file:', infile,' ... skipping it ...')
                               continue 
 
                               
@@ -8122,13 +8137,31 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
                  par = i*steps+llimits
                  print(par)
 
-                 try:
+                 fullpar = list(par)
+                 for val in range(4-len(par)): fullpar.append(0.)
+
+                 teff = fullpar[0]
+                 logg = fullpar[1]
+                 feh  = fullpar[2]
+                 alfe = fullpar[3]
+
+                 if (np.abs(alfe) > 1e-6):
+                   dirname = 'Z' + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe)
+                   filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % feh-1e-6) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+                 else:
+                   dirname = 'Z' + ('%+4.1f' % (feh-1e-6))
+                   filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+
+                 infile = os.path.join(repository,'PHOENIX-ACES-AGSS-COND-2011',dirname,filename)
+
+
+                 if(os.path.exists(infile)):
                    fullpar = list(par)
                    for val in range(4-len(par)): fullpar.append(0.)
-                   wave, flux, abu = read_phoenix_flux(fullpar[0],fullpar[1],fullpar[2],fullpar[3],r=r)
-                 except OSError:
+                   wave, flux, abu = read_phoenix_flux(teff,logg,feh,alfe,r=r)
+                 else:
                     if ignore_missing_models == False:
-                      print('Cannot read model ',file,' ... aborting!')
+                      print('Cannot read model ',infile,' ... aborting!')
                       sys.exit(1)
                     else:
                       wave, flux = (np.array([np.min(x),np.max(x)]), np.array([0.0, 0.0]))
