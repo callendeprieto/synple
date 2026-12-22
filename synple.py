@@ -8169,9 +8169,9 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
                  print('indices[j],iconv=',indices[j],iconv)
                  print(wave.shape,flux.shape)
                  y = np.interp(x, wave, flux)
-                 print(x.shape,y.shape)
-                 plt.plot(wave,flux,'b',x,y,'.')
-                 plt.show()
+                 #print(x.shape,y.shape)
+                 #plt.plot(wave,flux,'b',x,y,'.')
+                 #plt.show()
                  np.savetxt(f,[y], fmt='%12.5e')
                  j = j + 1
 
