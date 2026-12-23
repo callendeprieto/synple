@@ -7867,7 +7867,7 @@ def read_phoenix_flux(teff,logg,feh,alfe,r=None):
   repository = '/media/callende/raid1/modelatmospheres/phoenix/HiResFITS/'
   if (np.abs(alfe) > 1e-6):
     dirname = 'Z' + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe)
-    filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % feh-1e-6) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+    filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
   else:
     dirname = 'Z' + ('%+4.1f' % (feh-1e-6))
     filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
@@ -8058,7 +8058,7 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
 
                         if (np.abs(alfe) > 1e-6):
                           dirname = 'Z' + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe)
-                          filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % feh-1e-6) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+                          filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
                         else:
                           dirname = 'Z' + ('%+4.1f' % (feh-1e-6))
                           filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
@@ -8133,7 +8133,7 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
 
   j = 0
   for i in ind:
-                 print(i,steps,llimits)
+                 #print(i,steps,llimits)
                  par = i*steps+llimits
                  print(par)
 
@@ -8147,7 +8147,7 @@ def mkgrid_phoenix(synthfile=None, tteff=None, tlogg=None,
 
                  if (np.abs(alfe) > 1e-6):
                    dirname = 'Z' + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe)
-                   filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % feh-1e-6) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
+                   filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.Alpha=' + ('%+5.2f' % alfe) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
                  else:
                    dirname = 'Z' + ('%+4.1f' % (feh-1e-6))
                    filename = 'lte' + ('%05i' % teff) + '-' + ('%4.2f' % logg) + ('%+4.1f' % (feh-1e-6)) + '.PHOENIX-ACES-AGSS-COND-2011-HiRes.fits'
