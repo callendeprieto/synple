@@ -12886,7 +12886,7 @@ def rewrite_synth(synthfile,outsynthfile=None, clean=True):
         outsynthfile = 'i_'+synthfile[2:]
 
     h,p,d = read_synth(synthfile)
-    write_synth(outsynthfile, p, d, hdr=h, irregular=True, clean=True)
+    write_synth(outsynthfile, p, d, hdr=h, irregular=True, clean=clean)
 
 
     return()
