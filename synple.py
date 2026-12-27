@@ -10542,8 +10542,6 @@ def bas(infile, synthfile=None, outfile=None, target=None, rv=None, ebv=None,
     print('ndim,ndim0=',ndim,ndim0)
 
 
-
-
     #check that ferre is not activated with an irregular grid
     if 'TYPE' in hd:
       if hd['TYPE'] == 'irregular' and ferre:
@@ -11408,6 +11406,8 @@ def identify_instrument(infile):
             if 'TIMEXPOS' in head:
                 if head['TIMEXPOS'] == -999.0:
                   instr = 'MILES'
+            if 'GAIADR4' in head or 'GAIADR3' in head:
+                  instr = 'XP'
     
     if instr is None:
         grid = None
@@ -11771,7 +11771,40 @@ def read_spec(infile,wavelengths=None,target=None,rv=None,ebv=None,star=True):
           
         xtr = (head)
         wav, frd, ivr = single_target_prep(wav, flux, ivar, rv, ebv, wavelengths=wavelengths)
-        
+
+      elif instr == "XP":
+        fi = fits.open(infile)
+        head = fi[0].header
+        s = fi[1].data
+        wav = s['WAVELENGTH'][0] * 10. # nm
+        wav = vac2air(wav)
+        lenwav = len(wav)
+        if 'FLUX' in s.names:
+          flux = s['FLUX'][0]
+        else:
+          print('Error: cannot read the input file -- does not contain the expected flux entries')
+          sys.exit(1)
+        if 'FLUX_ERROR' in s.names:
+          err = s['FLUX_ERROR'][0]
+        else:
+          print('Warning: cannot find the statistical error in the Gaia XP file')
+          print('         assuming S/N = 20!')
+          err = flux * 0.05
+        ivar4 = np.divide(1., err**2,
+          where = (err**2 > 0.) , out = np.zeros_like(err), dtype = np.float128)
+        ivar = np.array(ivar4,dtype=float)
+        if 'GAIADR4' in head:
+          ids = np.array([head['GAIADR4']])
+        elif 'GAIADR3' in head:
+          ids = np.array([head['GAIADR3']])
+        else:
+          ids = np.array([infile])
+
+        assert(target is None),'target must be None for XP data (1 target per file)'
+
+        xtr = (head)
+        wav, frd, ivr = single_target_prep(wav, flux, ivar, rv, ebv, wavelengths=wavelengths)
+
 
       elif instr == "MILES":
         fi = fits.open(infile)
