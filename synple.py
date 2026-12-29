@@ -9847,6 +9847,163 @@ def gsynth_old(synthfile,fwhm=0.0,units='km/s',outsynthfile=None,ppr=5,wrange=No
 
   fin.close()
   fout.close()
+  
+def xpsynth(synthfile,outsynthfile=None,freeze=None):
+
+  """Smooth the spectra in a FERRE grid to mimic Gaia DR4 XP spectra
+  using GaiaXPy
+
+  Parameters
+  ----------
+  synthfile: str
+      name of the input FERRE synth file 
+  outsynthfile: str
+      name of the output FERRE synth file
+      (default is the same as synth file, but starting with 'x')
+  freeze: dictionary
+      Allows to reduce the dimensionality of the grid. The keys are the labels
+      of the dimensions to freeze (as given in in the header of the input grid) 
+      with the values that should be adopted for those 'frozen' dimensions. 
+      Example: set freeze = {'TEFF': 5000.} to fix that value for the Teff dimension
+      in a grid.
+      (default None, to retain all the original dimensions)
+  Returns
+  -------
+  writes outsynthfile with the smooth spectra
+
+  """
+  
+  from gaiaxpy import GaiaXP
+  xp = GaiaXP()
+
+  if outsynthfile is None: 
+    assert synthfile[0] != 'x', 'default output file name starts with x_. Given that the input starts with x too, please choose an anternative outsynthfile'
+    outsynthfile='x'+synthfile[1:]
+  logw=0
+
+  #read header, update and write out
+  fin = open(synthfile,'r')
+  fout = open(outsynthfile,'w')
+  hd = []
+  labels = []
+  line = fin.readline()
+  hd.append(line)
+  while line[1] != "/":
+    line = fin.readline()
+    if "N_P" in line: n_p = np.array(line.split()[2:],dtype=int)
+    if "STEPS" in line: steps = np.array(line.split()[2:],dtype=float)
+    if "LLIMITS" in line: llimits = np.array(line.split()[2:],dtype=float)
+    if "LABEL" in line: labels.append(line.split()[-1][1:-1])
+    if "NPIX" in line: npix = int(line.split()[2])
+    if "N_OF_DIM" in line: ndim = int(line.split()[2])
+    if "WAVE" in line: wave = np.array(line.split()[2:],dtype=float)
+    if "LOGW" in line: logw = int(line.split()[2]) 
+    if "RESOLUTION" in line: resolution = float(line.split()[2])
+    hd.append(line)
+
+  assert (len(n_p) == len(steps) & len(n_p) == len(llimits) & len(n_p) == len(labels) & len(n_p) == ndim), 'The dimension of the parameters from the header are inconsistent'
+
+  assert (units == 'km/s' or units == 'A'), 'units must be either km/s or A'
+
+  #update header parameters
+  x = np.arange(npix)*wave[1]+wave[0]
+  if logw == 1: x=10.**x
+  if logw == 2: x=np.exp(x)
+  
+  #define indices for grid loops
+  ll = []
+  ind_n_p = []
+  i = 0
+  for entry in labels:
+    if freeze is not None:   
+      lfkeys = list(freeze.keys())
+      if entry not in lfkeys: ind_n_p.append(i)
+    else:
+      ind_n_p.append(i)
+    ll.append(np.arange(n_p[i]))
+    i = i + 1
+  ind = list(product(*ll))
+  
+  wrange = [3359.03, 10197.20]
+  section1 = np.where( (x >= wrange[0]*0.95) & (x <= wrange[1]*1.05) )
+  x = x[section1]
+  npix = len(x)
+  y = np.ones(npix)  
+  xp_w, xp_f = xp.simulate_spectrum( x*1e-4, y, noise=False, z=0.0)
+  xx = xp_w
+    
+  #print(x,xx)
+  #print(len(x),len(xx))
+  
+  jlabel = 0
+  for line in hd:
+    if "N_OF_DIM" in line: line = " N_OF_DIM = "+str(len(ind_n_p))+"\n"    
+    if "N_P" in line: line = " N_P = "+' '.join(map(str,[n_p[i] for i in ind_n_p]))+"\n"   
+    if "STEPS" in line: line = " STEPS = "+' '.join(map(str,[steps[i] for i in ind_n_p]))+"\n"   
+    if "LLIMITS" in line: line = " LLIMITS = "+' '.join(map(str,[llimits[i] for i in ind_n_p]))+"\n"
+    if freeze is not None:
+      if "LABEL" in line:
+        ilabel = line.split()[-1][1:-1] #drop starting/ending quotes
+        if ilabel in lfkeys:
+          continue
+        else:
+          jlabel = jlabel + 1
+          line = " LABEL("+str(jlabel)+") = "+ilabel+"\n"
+    if "NPIX" in line: line = " NPIX = "+str(len(xx))+"\n"
+    if "WAVE" in line: 
+      if units == 'km/s': 
+        line = " WAVE = "+str(np.log10(xx[0]))+" "+str(np.log10(xx[1])-np.log10(xx[0]))+"\n"
+      else:
+        line = " WAVE = "+str(xx[0])+" "+str(xx[1]-xx[0])+"\n"
+    if "LOGW" in line: 
+      if units == 'km/s':
+        line = " LOGW = 1 \n"
+      else:
+        line = " LOGW = 0 \n"
+    if "RESOLUTION" in line: 
+        if units == 'km/s': 
+            line = " RESOLUTION = "+str(clight/np.sqrt(clight**2/resolution**2 + fwhm**2))+"\n"
+        else:
+            line = " RESOLUTION = "+str(np.mean(wrange)/np.sqrt(np.mean(wrange)**2/resolution**2 + fwhm**2))+"\n"
+    if line[1] != "/": fout.write(line)
+
+  try: resolution
+  except NameError: 
+        if units == 'km/s': 
+             line = " RESOLUTION = "+str(clight/fwhm)+"\n"
+        else:
+             line = " RESOLUTION = "+str(np.mean(wrange)/fwhm)+"\n"
+        fout.write(line)
+
+  fout.write(" /\n")
+
+  #smooth and write data
+  k = 0
+  j = 0
+  ntot = np.prod(n_p)
+  for i in ind:
+    j = j + 1
+    print('line ',j,' of ',ntot)
+    #print(k,ntot,i)
+    #print(i,steps,llimits)
+    par = i*steps+llimits
+    line = fin.readline()
+    if freeze is not None:
+      skip = True
+      for entry in lfkeys: 
+        if (abs(freeze[entry] - par[labels.index(entry)]) < 1e-6): skip = False
+      if skip: continue
+    y = np.array(line.split(),dtype=float)
+    y = y [section1]
+    xx, yy = xp.simulate_spectrum( x*1e-4, y, noise=False, z=0.0)
+    assert ( ( len(xx) == len(xp_w) ) and ( np.max(xx - xp_w) < 1e-10 ) )
+    yy.tofile(fout,sep=" ",format="%0.4e")
+    fout.write("\n")
+    k = k + 1
+
+  fin.close()
+  fout.close()
+
 
 def xplsf(synthfile,outsynthfile=None,ppr=5):
 	
