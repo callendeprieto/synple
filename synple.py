@@ -11563,7 +11563,7 @@ def identify_instrument(infile):
             if 'TIMEXPOS' in head:
                 if head['TIMEXPOS'] == -999.0:
                   instr = 'MILES'
-            if 'GAIADR4' in head or 'GAIADR3' in head:
+            if 'GAIAREL' in head:
                   instr = 'XP'
     
     if instr is None:
@@ -11930,38 +11930,110 @@ def read_spec(infile,wavelengths=None,target=None,rv=None,ebv=None,star=True):
         wav, frd, ivr = single_target_prep(wav, flux, ivar, rv, ebv, wavelengths=wavelengths)
 
       elif instr == "XP":
+   
         fi = fits.open(infile)
         head = fi[0].header
-        s = fi[1].data
-        wav = s['WAVELENGTH'][0] * 10. # nm
-        wav = vac2air(wav)
-        lenwav = len(wav)
-        if 'FLUX' in s.names:
-          flux = s['FLUX'][0]
-        else:
-          print('Error: cannot read the input file -- does not contain the expected flux entries')
-          sys.exit(1)
-        if 'FLUX_ERROR' in s.names:
-          err = s['FLUX_ERROR'][0]
-        else:
-          print('Warning: cannot find the statistical error in the Gaia XP file')
-          print('         assuming S/N = 20!')
-          err = flux * 0.05
-        ivar4 = np.divide(1., err**2,
-          where = (err**2 > 0.) , out = np.zeros_like(err), dtype = np.float128)
-        ivar = np.array(ivar4,dtype=float)
-        if 'GAIADR4' in head:
-          ids = np.array([head['GAIADR4']])
-        elif 'GAIADR3' in head:
-          ids = np.array([head['GAIADR3']])
-        else:
-          ids = np.array([infile])
+        s = fi['TARGETS'].data
+        wav = fi['WAVELENGTH'].data 
+        wav = vac2air(wav*10.)
+        lenwav = len(wav)        
+        flux = s['flux']
+        err = s['flux_error']
+        ids = s['source_id']
+        ivar = np.array(flux)
+        for j in range(len(ids)):
+          ivar[j] = np.array( np.divide(np.ones(len(err[j])), err[j]**2, 
+            where = (err[j]**2 > 0.) , out = np.zeros(len(err[j])), dtype = np.float128), dtype = np.float64)
 
-        assert(target is None),'target must be None for XP data (1 target per file)'
+        ind = []
+        if target is None:
+          ind = np.arange(len(ids))
+          if len(ind) == 0:
+            print('no Gaia XP targets in file ',infile)
+            return(None,None,None,None)
+        else:
+          if np.max(target) < 10000:
+            #target is a list with the order of the desired spectra
+            ind = target
+          else:
+            #target is a list with targetids
+            ind = np.where(np.isin(ids,target))[0]
 
-        xtr = (head)
-        wav, frd, ivr = single_target_prep(wav, flux, ivar, rv, ebv, wavelengths=wavelengths)
+        if len(ind) == 0:
+          print('no Gaia XP target in file ',infile,' matches the input target=',target)
+          return(None,None,None,None)
 
+        if len(ind) > 0:
+          nspec = len(ind)
+          print('read_spec: selecting targets with indices -- ',ind)
+        else:
+          nspec = len(ids)
+                                   
+        if rv is None:
+          vrad = np.zeros(nspec)
+        else:
+          vrad = rv
+
+        if type(ebv) is int and ebv == 0:
+          red = np.zeros(nspec)
+          print('E(B-V)=0 adopted for all the objects')
+        else:
+          if ebv is None:
+            red = np.zeros(nspec)
+            #red = s['EBV']
+            if len(ind) > 0:
+              red = red[ind]
+            print('Correcting E(B-V) from Gaia')
+          else:
+            red = ebv
+            print('Correcting E(B-V) from values provided by the user')
+                            
+        #limit the sample to target/star          
+        if len(ind) > 0:
+          #print('ind=',ind)
+          flux = flux[ind]
+          ivar = ivar[ind]
+          ids = ids[ind] 
+
+        #correct reddening
+        for j in range(nspec):
+          if np.abs(red[j]) > 1e-7:
+            xtmp = np.array(wav,dtype=float)
+            ytmp = np.array(flux[j],dtype=float)
+            tmp = remove(ccm89(xtmp, red[j] * 3.1, 3.1), ytmp)
+            ivar1[j] = ivar[j] * (np.divide (
+              ytmp,tmp,where=(tmp!=0),out=np.ones(len(tmp)) ))**2
+            flux[j] = tmp
+
+        if wavelengths is None:
+          nfreq = len(wav)
+          #print('nfreq=',nfreq)
+          flux2 = np.zeros((nspec,nfreq))
+          ivar2 = np.zeros((nspec,nfreq))
+          for j in range(nspec):
+            flux2[j,:] = np.interp(wav,wav*(1.+vrad[j]/clight),flux[j])
+            ivar2[j,:] = np.interp(wav,wav*(1.+vrad[j]/clight),ivar[j]) 
+          flux1 = flux2
+          ivar1 = ivar2
+          wav1 = wav
+        else:
+          nfreq = len(wavelengths)
+          print('nfreq=',nfreq)
+          print('grid wavelengths:',np.min(wavelengths),np.max(wavelengths))
+          print('Gaia XP file wavelengths:',np.min(wav),np.max(wav)) 
+          flux2 = np.zeros((nspec,nfreq))
+          ivar2 = np.zeros((nspec,nfreq))
+          for j in range(nspec):
+            flux2[j,:] = np.interp(wavelengths,wav*(1.+vrad[j]/clight),flux[j])
+            ivar2[j,:] = np.interp(wavelengths,wav*(1.+vrad[j]/clight),ivar[j]) 
+          flux1 = flux2
+          ivar1 = ivar2
+          wav1 = wavelengths     
+   
+        xtr = s # need to exclude fluxes and ids, leaving the rest of the Gaia data (parallax, coords, etc.)
+        wav = wav1
+        frd = flux1
+        ivr = ivar1
 
       elif instr == "MILES":
         fi = fits.open(infile)
