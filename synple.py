@@ -9873,8 +9873,8 @@ def xpsynth(synthfile,outsynthfile=None,freeze=None):
 
   """
   
-  from gaiaxpy import GaiaXP
-  xp = GaiaXP()
+  from gaiaxpy import simulate
+  import pandas as pd
 
   if outsynthfile is None: 
     assert synthfile[0] != 'x', 'default output file name starts with x_. Given that the input starts with x too, please choose an anternative outsynthfile'
@@ -9903,8 +9903,6 @@ def xpsynth(synthfile,outsynthfile=None,freeze=None):
 
   assert (len(n_p) == len(steps) & len(n_p) == len(llimits) & len(n_p) == len(labels) & len(n_p) == ndim), 'The dimension of the parameters from the header are inconsistent'
 
-  assert (units == 'km/s' or units == 'A'), 'units must be either km/s or A'
-
   #update header parameters
   x = np.arange(npix)*wave[1]+wave[0]
   if logw == 1: x=10.**x
@@ -9923,17 +9921,26 @@ def xpsynth(synthfile,outsynthfile=None,freeze=None):
     ll.append(np.arange(n_p[i]))
     i = i + 1
   ind = list(product(*ll))
-  
-  wrange = [3359.03, 10197.20]
-  section1 = np.where( (x >= wrange[0]*0.95) & (x <= wrange[1]*1.05) )
+ 
+
+  wrange = [3000.,11999.] 
+  section1 = (x >= wrange[0]) & (x <= wrange[1])
   x = x[section1]
+  print(x.min(),x.max()) 
   npix = len(x)
   y = np.ones(npix)  
-  xp_w, xp_f = xp.simulate_spectrum( x*1e-4, y, noise=False, z=0.0)
-  xx = xp_w
-    
-  #print(x,xx)
-  #print(len(x),len(xx))
+  input_spectra = pd.DataFrame({"source_id": [0], "flux": [y]})
+  coef, xxx = simulate( input_spectra, x/10., save_file=False)
+  comparison_mask = (x >= 3300.0) & (x <= 10500.0)
+  yy, xx = calibrate(
+    coef, sampling=x[comparison_mask]/10.,
+    release="dr4", save_file=False
+  ) 
+  print(x,xx*10.)
+  print(len(x),len(xx))
+  plt.plot(x[comparison_mask],y[comparison_mask],xx*10.,yy)
+  plt.show()
+  stop
   
   jlabel = 0
   for line in hd:
